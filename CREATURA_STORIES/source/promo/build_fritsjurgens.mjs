@@ -38,8 +38,8 @@ const STORIES = [
     layers: [{ html: 'top', start: 0.2 }],
     credits: 'AMAA Studio · Hayden Kidd & Dan McKerrow (Opening Up)' },
   { n: 2, title: 'Технология, которую не видно', base: true,
-    win: { x: 96, y: 790, w: 888, h: 600 },
-    clips: [{ f: F.hold, t: 0.0, d: 7.5, cy: 0.78 }, { f: F.triesch, t: 26.4, d: 4.4, cy: 0.86 }], x: 0.6,
+    win: { x: 96, y: 850, w: 888, h: 530 },
+    clips: [{ f: F.hold, t: 0.0, d: 7.5, cy: 0.6 }, { f: F.triesch, t: 26.4, d: 4.4, cy: 0.86 }], x: 0.6,
     layers: [{ html: 'winlabel', start: 0, end: 7.0 }, { html: 'winlabel2', start: 7.4 }],
     credits: 'Анимация System 3 с fritsjurgens.com · Triesch (Opening Up) · рендеры механизмов FritsJurgens' },
   { n: 3, title: 'Комфорт, который чувствуется',
@@ -104,11 +104,11 @@ const HTML = {
         <p class="p" style="margin-top:24px;font-size:32px">${t('Главная особенность FritsJurgens — скрытый поворотный механизм, интегрированный непосредственно в дверное полотно.')}</p>
         <p class="p" style="margin-top:14px;font-size:32px;color:${C.ivory}">${t('Никаких лишних элементов. Только чистая архитектура и продуманная инженерия.')}</p></div>
       <div style="position:absolute;left:96px;top:1410px;width:888px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
-        ${HINGES.map(([f, n]) => `<div><div style="height:120px;background:#F1EEE9;display:flex;align-items:center;justify-content:center"><img src="${U(A, 'img', f)}" style="width:100%;height:120px;object-fit:cover;object-position:50% 22%;transform:scale(1.9)"></div>
+        ${HINGES.map(([f, n]) => `<div><div style="height:120px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:10px"><img src="${U(A, 'img', f.replace('.png', '_trim.png'))}" style="max-width:100%;max-height:100px;object-fit:contain"></div>
           <div class="cap" style="font-size:19px;margin-top:12px;color:${C.beige}">${n}</div></div>`).join('')}</div>
       <div class="abs" style="top:1574px"><p class="p" style="font-size:24px">${t('Видны только напольная и потолочная пластины')}</p></div>`,
-    winlabel: () => `<div style="position:absolute;left:116px;top:810px" class="chip"><i></i>Принцип работы · System 3</div>`,
-    winlabel2: () => `<div style="position:absolute;left:116px;top:810px" class="chip"><i></i>В готовом интерьере</div>`,
+    winlabel: () => `<div style="position:absolute;left:116px;top:870px" class="chip"><i></i>Принцип работы · System 3</div>`,
+    winlabel2: () => `<div style="position:absolute;left:116px;top:870px" class="chip"><i></i>В готовом интерьере</div>`,
   },
   3: {
     top: () => `${scrim(0, 760, 180, 0.92)}${hdr(3)}
