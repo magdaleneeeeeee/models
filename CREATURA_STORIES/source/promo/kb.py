@@ -9,7 +9,8 @@ S = json.load(open(sys.argv[1])); W, H, fps, xf = S['W'], S['H'], S.get('fps', 3
 shots = []
 for s in S['shots']:
     im = Image.open(s['img']).convert('RGB')
-    need = max(W / min(s['a'][2], s['b'][2]), 1)          # source width so the tightest view is ~1:1
+    vmin = min(s['a'][2], s['b'][2], (im.height * W / H) / im.width)
+    need = max(W / vmin, 1)          # source width so the tightest view is ~1:1
     k = min(1.0, 1.25 * need / im.width)
     if k < 1: im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     shots.append((im, s))
@@ -19,7 +20,7 @@ T = t; N = round(T * fps)
 ease = lambda u: u * u * (3 - 2 * u)
 def frame(im, s, u):
     e = ease(min(max(u, 0), 1)); cx, cy, vw = [a + (b - a) * e for a, b in zip(s['a'], s['b'])]
-    iw, ih = im.size; w = vw * iw; h = w * H / W
+    iw, ih = im.size; w = min(vw * iw, ih * W / H); h = w * H / W   # never wider than the image height allows (no empty bands)
     x0 = min(max(cx * iw - w / 2, 0), iw - w); y0 = min(max(cy * ih - h / 2, 0), ih - h)
     return np.asarray(im.transform((W, H), Image.AFFINE, (w / W, 0, x0, 0, h / H, y0), resample=Image.BICUBIC), dtype=np.float32)
 p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(fps), '-i', '-',
