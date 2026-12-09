@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// HIGOLD — подборка со специальными ценами · 7 static stories (1080×1920 PNG). Prices: client (₸), no discount %.
+// HIGOLD — подборка со специальными ценами · 7 static stories (1080×1920 PNG). Prices: client list prices (₸) shown struck through + price −8% (×0.92). No % on the layout.
 // Names/sizes: official higoldhardware.com pages & tables. Photos: official HIGOLD product images.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,7 +37,9 @@ const CSS = `${[400, 500, 600, 700].map((w) => `@font-face{font-family:M;font-we
 .en{font:600 17px/1.3 M;letter-spacing:.2em;text-transform:uppercase;color:${C.mute}}
 .row{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid ${C.hair};padding-top:22px}
 .art{font:600 22px/1.3 M;letter-spacing:.14em;color:${C.mute}}.art b{display:block;font:700 40px/1 M;letter-spacing:.04em;color:${C.ink};margin-top:8px}
-.price{font:700 112px/.9 M;letter-spacing:-.03em}
+.price{font:700 104px/.9 M;letter-spacing:-.03em}
+.old{display:inline-block;font:500 34px/1 M;color:${C.mute};text-decoration:line-through;text-decoration-color:${C.gold};text-decoration-thickness:2px;margin-bottom:14px}
+.pr{text-align:right}
 .ct{border-top:1px solid ${C.hair};padding-top:20px;display:flex;justify-content:space-between;align-items:flex-end;font:500 22px/1.45 M}
 .ct b{display:block;font:600 18px/1 M;letter-spacing:.3em;color:${C.gold};margin-bottom:10px}.ct span{font-weight:700;font-size:26px;white-space:nowrap}`;
 const browser = await chromium.launch(); const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
@@ -46,7 +48,7 @@ for (const [i, [art, price, ru, en, size, fit]] of P.entries()) {
     <div class="card" style="background-image:url(${IMG(art)});${fit === 'contain' ? 'background-size:contain;background-origin:content-box;padding:40px' : ''}"></div>
     <div class="box" style="top:1086px"><div class="k"><i></i>Специальная цена</div>
       <div class="nm" style="margin-top:20px">${t(ru)}</div><div class="en" style="margin-top:12px">${en}</div></div>
-    <div class="box" style="top:1300px"><div class="row"><div class="art">АРТИКУЛ<b>${art}</b>${size ? `<div style="margin-top:10px;font-size:20px">${t(size)}</div>` : ''}</div><div class="price">${tg(price)}</div></div></div>
+    <div class="box" style="top:1270px"><div class="row"><div class="art">АРТИКУЛ<b>${art}</b>${size ? `<div style="margin-top:10px;font-size:20px;max-width:330px">${t(size)}</div>` : ''}</div><div class="pr"><div class="old">${tg(price)}</div><div class="price">${tg(Math.round(price * 0.92))}</div></div></div></div>
     <div class="box" style="top:1478px"><div class="ct"><div><b>HIGOLD ASTANA</b>${t('Керей Жанибек хандар 42, офис 15')}</div><span>+7 701 070 98 32</span></div></div>`;
   const f = path.join(OUT, '_tmp.html');
   fs.writeFileSync(f, `<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>${CSS}</style></head><body><div class="s">${html}</div></body></html>`);
