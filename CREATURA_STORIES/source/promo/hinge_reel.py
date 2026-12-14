@@ -6,10 +6,13 @@ push-in zoom) → Python composes zoom, whip-blur transitions, flash, client-que
 message bubbles, word-by-word subtitles, kinetic numbers, brand chips and end card →
 ffmpeg encodes H.264 + mixes voice / ambient music / whooshes.
 
-B-roll (official brand videos, gitignored):
-  ceam_intro.mp4  — ceamitalia.it homepage video (concealed hinge macro, door, interior)
-  sw_ANSELMI-AN_108_3D_SC45__EN_.mp4 — simonswerk.com, ANSELMI AN 108 3D installation
-  sw_VERTO_VT_170EWD_header_video.mp4 — simonswerk.com, VERTO VT 107E WD
+B-roll (official brand media, gitignored, assets/promo/hinge_reel/):
+  video/ceam_intro.mp4 — ceamitalia.it homepage video (concealed hinge macro, door, interior)
+  video/sw_Tectus_website_hero_slider_60fps_1.mp4 — simonswerk.com hero video, TECTUS
+  img/sw_tectus_*.webp — simonswerk.com TECTUS application photos
+  img/ceam_1450_living.jpg, img/ceam_1430_desk.jpg — ceamitalia.it product pages
+  img/ig_profile.png — CREATURA Instagram profile screenshot (rebuilt as visitor view)
+Audio: source/promo/make_reel_audio.py (synthesised, royalty-free).
 """
 import json, subprocess, sys, os
 import numpy as np
@@ -20,12 +23,13 @@ SRC = sys.argv[1]            # client .mov
 TR = sys.argv[2]             # whisper transcript json
 OUT = os.path.join(ROOT, 'PROMO', '2026-12_HINGE_REEL')
 VID = os.path.join(ROOT, 'assets/promo/hinge_reel/video')
+IMG = os.path.join(ROOT, 'assets/promo/hinge_reel/img')
 AUD = os.path.join(ROOT, 'assets/promo/hinge_reel/audio')
 os.makedirs(OUT, exist_ok=True)
 
 W, H, FPS = 1080, 1920, 30
 MW, MH = 1188, 2112          # decode size (10% margin for zoom)
-END = 42.75; TOTAL = 44.2
+END = 41.0; VOICE_END = 42.75; TOTAL = 46.5
 F = lambda n, s: ImageFont.truetype(os.path.join(ROOT, 'fonts', n), s)
 MB = lambda s: F('brands/Montserrat-700.ttf', s)
 MS = lambda s: F('brands/Montserrat-600.ttf', s)
@@ -35,7 +39,7 @@ GOLD = (242, 198, 109)
 
 # ── timeline ──────────────────────────────────────────────────────────────
 # (t0, t1, kind, file, ss, cx, z0, z1, chip)
-CE = 'ceam_intro.mp4'; AN = 'sw_ANSELMI-AN_108_3D_SC45__EN_.mp4'; VE = 'sw_VERTO_VT_170EWD_header_video.mp4'
+CE = 'ceam_intro.mp4'; TE = 'sw_Tectus_website_hero_slider_60fps_1.mp4'
 SEG = [
     (0.00, 8.67, 'headA', None, 0.00, .5, 1.00, 1.04, None),
     (8.67, 10.90, 'head', None, 8.67, .5, 1.06, 1.10, None),
@@ -45,19 +49,28 @@ SEG = [
     (18.37, 20.30, 'head', None, 18.37, .5, 1.02, 1.05, None),
     (20.30, 23.17, 'broll', CE, 4.70, .62, 1.00, 1.06, ('CEAM', 'петля в двери')),
     (23.17, 25.90, 'head', None, 23.17, .5, 1.00, 1.04, None),
-    (25.90, 28.40, 'broll', AN, 75.8, .55, 1.00, 1.07, ('SIMONSWERK', 'ANSELMI AN 108 3D')),
+    (25.90, 28.40, 'broll', TE, 0.40, .60, 1.00, 1.07, ('SIMONSWERK', 'TECTUS')),
     (28.40, 31.00, 'head', None, 28.40, .5, 1.06, 1.10, None),
     (31.00, 33.83, 'head', None, 31.00, .5, 1.13, 1.17, None),
-    (33.83, 36.00, 'broll', VE, 4.00, .50, 1.00, 1.06, ('SIMONSWERK', 'VERTO VT 107E WD')),
-    (36.00, 38.15, 'broll', CE, 11.40, .62, 1.00, 1.05, ('CEAM', 'дверь в интерьере')),
-    (38.15, END, 'head', None, 38.15, .5, 1.00, 1.05, None),
+    (33.83, 34.90, 'photo', 'sw_tectus_wood.webp', 0, .62, 1.00, 1.06, ('SIMONSWERK', 'TECTUS TE 340 3D')),
+    (34.90, 36.00, 'photo', 'sw_tectus_black.webp', 0, .60, 1.04, 1.10, ('SIMONSWERK', 'TECTUS')),
+    (36.00, 37.10, 'photo', 'ceam_1450_living.jpg', 0, .66, 1.00, 1.06, ('CEAM', '1450')),
+    (37.10, 38.15, 'photo', 'ceam_1430_desk.jpg', 0, .62, 1.04, 1.10, ('CEAM', '1430')),
+    (38.15, END, 'head', None, 38.15, .5, 1.00, 1.04, None),
 ]
-WHIP = [8.67, 10.90, 13.43, 20.30, 23.17, 25.90, 28.40, 33.83, 36.00, 38.15]
-PUNCH = [16.55, 18.37, 31.00]          # same-take jump cuts: zoom punch + light flash
+WHIP = [8.67, 10.90, 13.43, 20.30, 23.17, 25.90, 28.40, 33.83, 36.00, 38.15, END]
+PUNCH = [16.55, 18.37, 31.00, 34.90, 37.10]   # jump cuts: zoom punch + light flash
 
 def reader(seg):
     t0, t1, kind, f, ss, cx = seg[:6]
     n = round((t1 - t0) * FPS)
+    if kind == 'photo':
+        im = Image.open(os.path.join(IMG, f)).convert('RGB')
+        iw, ih = im.size; cw = ih * 9 / 16
+        x0 = max(0, min(iw - cw, iw * cx - cw / 2))
+        fr = np.asarray(im.resize((MW, MH), Image.LANCZOS, box=(x0, 0, x0 + cw, ih)))
+        for i in range(n): yield fr
+        return
     if kind.startswith('head'):
         vf = f'fps={FPS},scale={MW}:2114:flags=lanczos,crop={MW}:{MH},unsharp=5:5:0.7:5:5:0,eq=contrast=1.04:saturation=1.06'
         src = SRC
@@ -194,7 +207,7 @@ words = []
 for s in json.load(open(TR)):
     for a, b, w in s['w']:
         w = w.strip(); words.append([a, b, FIX.get(w, w)])
-words = [w for w in words if w[0] >= 7.1]
+words = [w for w in words if 7.1 <= w[0] < END]
 chunks, cur = [], []
 for w in words:
     if cur and (len(cur) >= 3 or len(' '.join(x[2] for x in cur + [w])) > 20
@@ -216,24 +229,109 @@ K30s = big_text('нагрузки от доводчика', 52)
 K50 = big_text('50 лет', 170); K50x = big_text('50 лет', 170, (255, 255, 255), strike=True)
 K5 = big_text('5 лет', 210, GOLD)
 
-def endcard(fr):
-    im = Image.fromarray(fr).filter(ImageFilter.GaussianBlur(18)).convert('RGBA')
-    im = Image.alpha_composite(im, Image.new('RGBA', (W, H), (8, 8, 8, 175)))
-    return im
+# ── end card: phone with the CREATURA Instagram profile (visitor view) ──
+IGBG = (12, 16, 20)
+INTER = lambda w, sz: ImageFont.truetype(f'/usr/share/fonts/opentype/inter/Inter-{w}.otf', sz)
 
-def end_overlay(t):
-    ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
-    x = (t - END) / 0.6
-    a = int(255 * ease(x)); dy = int(30 * (1 - ease(x)))
-    f = CG(132); txt = 'C R E A T U R A'
-    d.text((W / 2, 820 + dy), txt, font=f, fill=(255, 255, 255, a), anchor='mm')
-    d.line((W / 2 - 60, 930 + dy, W / 2 + 60, 930 + dy), fill=GOLD + (a,), width=3)
-    d.text((W / 2, 1000 + dy), 'премиальная фурнитура', font=MM(42), fill=(255, 255, 255, a), anchor='mm')
-    d.text((W / 2, 1075 + dy), 'CEAM  ·  SIMONSWERK', font=MS(36), fill=GOLD + (a,), anchor='mm')
-    x2 = ease((t - END - 0.35) / 0.5); a2 = int(255 * x2)
-    d.rounded_rectangle((W / 2 - 250, 1230, W / 2 + 250, 1330), 50, fill=(255, 255, 255, a2))
-    d.text((W / 2, 1281), 'Подписывайтесь', font=MB(42), fill=(15, 15, 15, a2), anchor='mm')
-    return ov
+def ig_screen(followed=False):
+    src = Image.open(os.path.join(IMG, 'ig_profile.png')).convert('RGB'); SW = src.width
+    tan = src.getpixel((177, 640))
+    st = Image.new('RGB', (SW, 80), IGBG); d = ImageDraw.Draw(st)            # status bar
+    d.text((95, 46), '9:41', font=INTER('SemiBold', 38), fill='white', anchor='lm')
+    d.rounded_rectangle((SW / 2 - 150, 14, SW / 2 + 150, 76), 31, fill=(0, 0, 0))
+    for k in range(3): d.rounded_rectangle((990 + k * 22, 54 - k * 8, 1004 + k * 22, 60), 3, fill='white')
+    d.rounded_rectangle((1070, 36, 1130, 60), 7, outline='white', width=3); d.rectangle((1074, 40, 1112, 56), fill='white')
+    nav = Image.new('RGB', (SW, 140), IGBG); d = ImageDraw.Draw(nav)       # visitor nav bar
+    d.line([(66, 40), (40, 70), (66, 100)], fill='white', width=7, joint='curve')
+    d.text((100, 70), 'creatura_kazakhstan', font=INTER('Bold', 48), fill='white', anchor='lm')
+    for k in range(3): d.ellipse((1100 + k * 28 - 7, 63, 1100 + k * 28 + 7, 77), fill='white')
+    prof = src.crop((0, 350, SW, 1235)); d = ImageDraw.Draw(prof)           # avatar rebuilt w/o owner UI
+    d.rectangle((0, 0, 350, 368), fill=IGBG)
+    d.rectangle((528, 798, 840, 880), fill=IGBG)                            # owner-only «+ Добавить»
+    cx, cy = 180, 205
+    yy, xx = np.mgrid[0:400, 0:400]; ang = (np.arctan2(yy - 200, xx - 200) + np.pi) / (2 * np.pi)
+    rr = np.hypot(yy - 200, xx - 200); ringm = ((rr > 146) & (rr < 158)).astype(np.uint8) * 255
+    stops = np.array([(254, 218, 117), (250, 126, 30), (214, 41, 118), (150, 47, 191), (254, 218, 117)], float)
+    pos = ang * 4; i0 = np.floor(pos).astype(int).clip(0, 3); fr_ = (pos - i0)[..., None]
+    col = (stops[i0] * (1 - fr_) + stops[i0 + 1] * fr_).astype(np.uint8)
+    ring = Image.fromarray(col); prof.paste(ring, (cx - 200, cy - 200), Image.fromarray(ringm).filter(ImageFilter.GaussianBlur(0.8)))
+    d.ellipse((cx - 136, cy - 136, cx + 136, cy + 136), fill=tan)
+    d.text((cx, cy), 'CREATURA', font=INTER('Regular', 40), fill=(246, 240, 230), anchor='mm')
+    btn = Image.new('RGB', (SW, 130), IGBG); d = ImageDraw.Draw(btn)
+    bw = (SW - 96 - 28) / 3; f = INTER('SemiBold', 38); boxes = []
+    for k, label in enumerate(['Подписаться', 'Сообщение', 'Связаться']):
+        x0 = 48 + k * (bw + 14); box = (x0, 17, x0 + bw, 113); boxes.append(box)
+        blue = k == 0 and not followed
+        d.rounded_rectangle(box, 22, fill=(0, 149, 246) if blue else (43, 48, 54))
+        if k == 0 and followed: label = 'Вы подписаны'
+        d.text(((box[0] + box[2]) / 2, 65), label, font=f, fill='white', anchor='mm')
+    hl = Image.new('RGB', (SW, 290), IGBG); hl.paste(src.crop((244, 1590, 1010, 1880)), (0, 0))
+    grid = src.crop((0, 1890, SW, 2365))
+    parts = [st, nav, prof, btn, hl, grid]
+    scr = Image.new('RGB', (SW, sum(p.height for p in parts)), IGBG); y = 0; btn_y = 0
+    for p in parts:
+        if p is btn: btn_y = y
+        scr.paste(p, (0, y)); y += p.height
+    b0 = boxes[0]
+    return scr, ((b0[0] + b0[2]) / 2, btn_y + 65)
+
+PHW = 800                                     # screen width on the reel
+def phone(followed):
+    scr, (bx, by) = ig_screen(followed)
+    k = PHW / scr.width; scr = scr.resize((PHW, int(scr.height * k)), Image.LANCZOS)
+    bez = 20; Wp, Hp = PHW + bez * 2, scr.height + bez * 2
+    ph = Image.new('RGBA', (Wp + 160, Hp + 160), (0, 0, 0, 0))
+    glow = Image.new('RGBA', ph.size, (0, 0, 0, 0))
+    ImageDraw.Draw(glow).rounded_rectangle((80, 80, 80 + Wp, 80 + Hp), 96, fill=GOLD + (90,))
+    ph = Image.alpha_composite(ph, glow.filter(ImageFilter.GaussianBlur(40)))
+    d = ImageDraw.Draw(ph)
+    d.rounded_rectangle((80, 80, 80 + Wp, 80 + Hp), 96, fill=(28, 28, 30, 255), outline=(120, 110, 95, 255), width=3)
+    m = Image.new('L', scr.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, scr.width, scr.height), 78, fill=255)
+    ph.paste(scr, (80 + bez, 80 + bez), m)
+    return ph, (80 + bez + bx * k, 80 + bez + by * k)
+
+PH0, BTN = phone(False); PH1, _ = phone(True)
+PH_TOP = 730                                   # phone body top (y) when settled
+TAP = 43.30
+
+def endcard(fr):
+    im = Image.fromarray(fr).filter(ImageFilter.GaussianBlur(22)).convert('RGBA')
+    return Image.alpha_composite(im, Image.new('RGBA', (W, H), (8, 9, 11, 200)))
+
+def end_frame(t, bg):
+    fr = bg.copy()
+    def txt(s, font, y, col, t0):
+        x = ease((t - t0) / 0.45)
+        if x <= 0: return
+        ov = Image.new('RGBA', (W, 200), (0, 0, 0, 0))
+        ImageDraw.Draw(ov).text((W / 2, 100), s, font=font, fill=col + (int(255 * x),), anchor='mm')
+        fr.alpha_composite(ov, (0, int(y - 100 + 30 * (1 - x))))
+    txt('C R E A T U R A', CG(58), 330, GOLD, END + 0.05)
+    txt('Подписывайтесь', MB(84), 450, (255, 255, 255), END + 0.10)
+    txt('у нас много полезного', MM(46), 548, (235, 235, 235), END + 0.75)
+    txt('о премиальной фурнитуре', MM(46), 606, (235, 235, 235), END + 0.85)
+    x = ease((t - (END + 0.25)) / 0.8)
+    ph = PH1 if t >= TAP + 0.05 else PH0
+    top = PH_TOP + int(1150 * (1 - x))
+    s = 1 + 0.012 * max(0, t - (END + 1.1))            # slow push-in
+    ph2 = ph if s == 1 else ph.resize((int(ph.width * s), int(ph.height * s)), Image.BILINEAR)
+    px, py = W / 2 - ph2.width / 2, top - 80 * s
+    fr.alpha_composite(ph2, (int(px), int(py)))
+    bx, by = px + BTN[0] * s, py + BTN[1] * s
+    # finger tap: dot arrives, presses, ripple
+    if TAP - 0.45 <= t < TAP + 0.9:
+        ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
+        u = ease((t - (TAP - 0.45)) / 0.4)
+        r = 44 * (0.6 + 0.4 * u) * (0.82 if TAP <= t < TAP + 0.15 else 1)
+        al = int(170 * u * (1 - ease((t - (TAP + 0.4)) / 0.5)))
+        d.ellipse((bx - r, by - r + 40 * (1 - u), bx + r, by + r + 40 * (1 - u)), fill=(255, 255, 255, al))
+        if t >= TAP:
+            v = ease((t - TAP) / 0.6); R = 44 + 120 * v
+            d.ellipse((bx - R, by - R, bx + R, by + R), outline=(255, 255, 255, int(200 * (1 - v))), width=5)
+        fr.alpha_composite(ov)
+    if t > TOTAL - 0.45:
+        fr = Image.blend(fr, Image.new('RGBA', (W, H), (0, 0, 0, 255)), ease((t - (TOTAL - 0.45)) / 0.45))
+    return fr
 
 # ── render loop ───────────────────────────────────────────────────────────
 enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
@@ -322,28 +420,36 @@ for seg in SEG:
         last_fr = img; fi += 1
     print(f'{t1:6.2f}s done', flush=True)
 
-# end card on the frozen last frame
+# end card: blurred frozen frame → phone with the profile → tap «Подписаться»
 END_BG = endcard(last_fr)
 while fi < round(TOTAL * FPS):
     t = fi / FPS
-    x = ease((t - END) / 0.35)
-    fr = Image.blend(Image.fromarray(last_fr).convert('RGBA'), END_BG, x)
-    fr.alpha_composite(end_overlay(t))
+    x = ease((t - END) / 0.3)
+    bg = Image.blend(Image.fromarray(last_fr).convert('RGBA'), END_BG, x) if x < 1 else END_BG
+    fr = end_frame(t, bg)
     enc.stdin.write(np.asarray(fr.convert('RGB')).tobytes()); fi += 1
 enc.stdin.close(); enc.wait()
 
-# ── audio: voice + soft ambient + whooshes ────────────────────────────────
-mix = ''.join(f'[w{i}]' for i in range(len(WHIP) + 1))
-fc = (f'[0:a]aresample=48000,apad,atrim=0:{TOTAL},volume=1.15[v];'
-      f'[1:a]atrim=0:{TOTAL},volume=0.11,afade=t=out:st={TOTAL - 1.2}:d=1.2[m];'
-      f'[2:a]asplit={len(WHIP) + 1}' + ''.join(f'[s{i}]' for i in range(len(WHIP) + 1)) + ';')
-fc += ''.join(f'[s{i}]adelay={int((c - 0.18) * 1000)}|{int((c - 0.18) * 1000)},volume=0.4[w{i}];' for i, c in enumerate(WHIP + [END]))
-fc += f'[v][m]{mix}amix=inputs={len(WHIP) + 3}:normalize=0,alimiter=limit=0.95[a]'
+# ── audio: voice (front) + music bed ducked under voice + quiet sfx ───────
+EV = [('sfx_air.wav', c - 0.30, 0.16) for c in WHIP] + \
+     [('sfx_pop.wav', 0.27, 0.22), ('sfx_pop.wav', 4.97, 0.22)] + \
+     [('sfx_tick.wav', c, 0.10) for c in (17.40, 31.50, 33.30)] + \
+     [('sfx_air.wav', 34.90 - 0.30, 0.10), ('sfx_air.wav', 37.10 - 0.30, 0.10), ('sfx_ping.wav', TAP, 0.30)]
+ins = ['-i', SRC, '-i', os.path.join(AUD, 'music_bed.wav')]
+for f, _, _ in EV: ins += ['-i', os.path.join(AUD, f)]
+fc = (f'[0:a]aresample=48000,highpass=f=70,acompressor=threshold=0.08:ratio=3:attack=8:release=200:makeup=1.6,'
+      f'apad,atrim=0:{TOTAL},asplit=2[v][vk];'
+      f'[1:a]atrim=0:{TOTAL},volume=0.30[m0];'
+      f'[m0][vk]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=450:makeup=1[m];')
+for i, (f, t0, vol) in enumerate(EV):
+    ms = max(0, int(t0 * 1000))
+    fc += f'[{i + 2}:a]volume={vol},adelay={ms}|{ms}[e{i}];'
+fc += '[v][m]' + ''.join(f'[e{i}]' for i in range(len(EV))) + \
+      f'amix=inputs={len(EV) + 2}:normalize=0,afade=t=out:st={TOTAL - 0.5}:d=0.5,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[a]'
 dst = os.path.join(OUT, 'CREATURA_reel_petli_CEAM_SIMONSWERK.mp4')
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', SRC, '-i', os.path.join(AUD, 'music_ambient.wav'),
-                '-i', os.path.join(AUD, 'sfx_whoosh.wav'), '-i', os.path.join(OUT, '.video.mp4'),
-                '-filter_complex', fc, '-map', '3:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
-                '-t', str(TOTAL), '-movflags', '+faststart', dst], check=True)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', *ins, '-i', os.path.join(OUT, '.video.mp4'),
+                '-filter_complex', fc, '-map', f'{len(EV) + 2}:v', '-map', '[a]', '-c:v', 'copy',
+                '-c:a', 'aac', '-b:a', '192k', '-t', str(TOTAL), '-movflags', '+faststart', dst], check=True)
 os.remove(os.path.join(OUT, '.video.mp4'))
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '2.5', '-i', dst, '-frames:v', '1', '-q:v', '3',
                 os.path.join(OUT, 'poster.jpg')], check=True)
