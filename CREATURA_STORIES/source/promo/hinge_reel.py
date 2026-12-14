@@ -56,9 +56,9 @@ SEG = [
     (34.90, 36.00, 'photo', 'sw_tectus_black.webp', 0, .60, 1.04, 1.10, ('SIMONSWERK', 'TECTUS')),
     (36.00, 37.10, 'photo', 'ceam_1450_living.jpg', 0, .66, 1.00, 1.06, ('CEAM', '1450')),
     (37.10, 38.15, 'photo', 'ceam_1430_desk.jpg', 0, .62, 1.04, 1.10, ('CEAM', '1430')),
-    (38.15, END, 'head', None, 38.15, .5, 1.00, 1.04, None),
+    (38.15, VOICE_END, 'head', None, 38.15, .5, 1.00, 1.04, None),
 ]
-WHIP = [8.67, 10.90, 13.43, 20.30, 23.17, 25.90, 28.40, 33.83, 36.00, 38.15, END]
+WHIP = [8.67, 10.90, 13.43, 20.30, 23.17, 25.90, 28.40, 33.83, 36.00, 38.15]
 PUNCH = [16.55, 18.37, 31.00, 34.90, 37.10]   # jump cuts: zoom punch + light flash
 
 def reader(seg):
@@ -292,7 +292,8 @@ def phone(followed):
 
 PH0, BTN = phone(False); PH1, _ = phone(True)
 PH_TOP = 730                                   # phone body top (y) when settled
-TAP = 43.30
+TAP = 43.60
+POP = END + 0.35                               # Instagram window pops up over her shot
 
 def endcard(fr):
     im = Image.fromarray(fr).filter(ImageFilter.GaussianBlur(22)).convert('RGBA')
@@ -306,15 +307,19 @@ def end_frame(t, bg):
         ov = Image.new('RGBA', (W, 200), (0, 0, 0, 0))
         ImageDraw.Draw(ov).text((W / 2, 100), s, font=font, fill=col + (int(255 * x),), anchor='mm')
         fr.alpha_composite(ov, (0, int(y - 100 + 30 * (1 - x))))
-    txt('C R E A T U R A', CG(58), 330, GOLD, END + 0.05)
-    txt('Подписывайтесь', MB(84), 450, (255, 255, 255), END + 0.10)
-    txt('у нас много полезного', MM(46), 548, (235, 235, 235), END + 0.75)
-    txt('о премиальной фурнитуре', MM(46), 606, (235, 235, 235), END + 0.85)
-    x = ease((t - (END + 0.25)) / 0.8)
+    txt('C R E A T U R A', CG(58), 330, GOLD, POP + 0.25)
+    txt('Подписывайтесь', MB(84), 450, (255, 255, 255), POP + 0.35)
+    txt('у нас много полезного', MM(46), 548, (235, 235, 235), POP + 0.75)
+    txt('о премиальной фурнитуре', MM(46), 606, (235, 235, 235), POP + 0.85)
+    u = min(1, max(0, (t - POP) / 0.55))
+    if u <= 0: return fr
+    c1 = 1.5; back = 1 + (c1 + 1) * (u - 1) ** 3 + c1 * (u - 1) ** 2     # ease-out-back pop
     ph = PH1 if t >= TAP + 0.05 else PH0
-    top = PH_TOP + int(1150 * (1 - x))
-    s = 1 + 0.012 * max(0, t - (END + 1.1))            # slow push-in
-    ph2 = ph if s == 1 else ph.resize((int(ph.width * s), int(ph.height * s)), Image.BILINEAR)
+    s = (0.86 + 0.14 * back) * (1 + 0.010 * max(0, t - (POP + 0.6)))     # pop, then slow push-in
+    ph2 = ph.resize((int(ph.width * s), int(ph.height * s)), Image.BILINEAR)
+    if u < 1:
+        a = ph2.getchannel('A').point(lambda v: int(v * min(1, u * 2.5))); ph2.putalpha(a)
+    top = PH_TOP + int(140 * (1 - ease(u)))
     px, py = W / 2 - ph2.width / 2, top - 80 * s
     fr.alpha_composite(ph2, (int(px), int(py)))
     bx, by = px + BTN[0] * s, py + BTN[1] * s
@@ -416,6 +421,9 @@ for seg in SEG:
                 s, a = pop(t, a0, 0.14)
                 paste(base, SUBC[key], W / 2, 1420, 0.9 + 0.1 * s if s else 0.9, a)
                 break
+        if t >= END:   # her shot keeps playing and calmly dims/blurs while the Instagram window pops up
+            r = ease((t - END) / 1.6)
+            base = end_frame(t, Image.blend(base, endcard(img), r))
         enc.stdin.write(np.asarray(base.convert('RGB')).tobytes())
         last_fr = img; fi += 1
     print(f'{t1:6.2f}s done', flush=True)
@@ -424,8 +432,8 @@ for seg in SEG:
 END_BG = endcard(last_fr)
 while fi < round(TOTAL * FPS):
     t = fi / FPS
-    x = ease((t - END) / 0.3)
-    bg = Image.blend(Image.fromarray(last_fr).convert('RGBA'), END_BG, x) if x < 1 else END_BG
+    r = ease((t - END) / 1.6)
+    bg = Image.blend(Image.fromarray(last_fr).convert('RGBA'), END_BG, r) if r < 1 else END_BG
     fr = end_frame(t, bg)
     enc.stdin.write(np.asarray(fr.convert('RGB')).tobytes()); fi += 1
 enc.stdin.close(); enc.wait()
@@ -434,7 +442,7 @@ enc.stdin.close(); enc.wait()
 EV = [('sfx_air.wav', c - 0.30, 0.16) for c in WHIP] + \
      [('sfx_pop.wav', 0.27, 0.22), ('sfx_pop.wav', 4.97, 0.22)] + \
      [('sfx_tick.wav', c, 0.10) for c in (17.40, 31.50, 33.30)] + \
-     [('sfx_air.wav', 34.90 - 0.30, 0.10), ('sfx_air.wav', 37.10 - 0.30, 0.10), ('sfx_ping.wav', TAP, 0.30)]
+     [('sfx_air.wav', 34.90 - 0.30, 0.10), ('sfx_air.wav', 37.10 - 0.30, 0.10), ('sfx_ping.wav', TAP, 0.30), ('sfx_pop.wav', POP, 0.14)]
 ins = ['-i', SRC, '-i', os.path.join(AUD, 'music_bed.wav')]
 for f, _, _ in EV: ins += ['-i', os.path.join(AUD, f)]
 fc = (f'[0:a]aresample=48000,highpass=f=70,acompressor=threshold=0.08:ratio=3:attack=8:release=200:makeup=1.6,'
