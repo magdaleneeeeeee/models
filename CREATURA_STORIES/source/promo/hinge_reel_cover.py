@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'PROMO', '2026-12_HINGE_REEL')
-SRC = sys.argv[1]; T = sys.argv[2] if len(sys.argv) > 2 else '38.72'
+SRC = sys.argv[1]; T = sys.argv[2] if len(sys.argv) > 2 else '42.70'
 W, H = 1080, 1920
 F = lambda n, s: ImageFont.truetype(os.path.join(ROOT, 'fonts', n), s)
 MB = lambda s: F('brands/Montserrat-700.ttf', s)
@@ -24,7 +24,7 @@ im = Image.fromarray(np.frombuffer(raw, np.uint8).reshape(H, W, 3)).convert('RGB
 # dark gradient for the text block (bottom) and a light one at the top for the wordmark
 g = np.zeros((H, 1), np.float32)
 y = np.arange(H)[:, None]
-g = np.clip((y - 880) / 520, 0, 1) ** 1.3 * 0.88 + np.clip((420 - y) / 300, 0, 1) * 0.45
+g = np.clip((y - 880) / 520, 0, 1) ** 1.3 * 0.88
 ov = np.zeros((H, W, 4), np.uint8); ov[..., 3] = (np.repeat(g, W, 1) * 255).astype(np.uint8); ov[..., :3] = (8, 8, 10)
 im = Image.alpha_composite(im, Image.fromarray(ov))
 d = ImageDraw.Draw(im)
@@ -39,8 +39,6 @@ def shadow_text(xy, text, font, fill, anchor='mm', blur=10):
     im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
     ImageDraw.Draw(im).text(xy, text, font=font, fill=fill, anchor=anchor)
 
-# wordmark (top of the grid-visible band)
-shadow_text((W / 2, 320), 'C R E A T U R A', CG(64), (255, 255, 255))
 
 # text block, bottom of the grid-visible band
 cy = 1150
