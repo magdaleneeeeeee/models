@@ -43,23 +43,20 @@ CE = 'ceam_intro.mp4'; TE = 'sw_Tectus_website_hero_slider_60fps_1.mp4'
 SEG = [
     (0.00, 8.67, 'headA', None, 0.00, .5, 1.00, 1.04, None),
     (8.67, 10.90, 'head', None, 8.67, .5, 1.06, 1.10, None),
-    (10.90, 13.43, 'broll', CE, 0.30, .50, 1.00, 1.08, ('CEAM', 'скрытая петля')),
-    (13.43, 16.55, 'head', None, 13.43, .5, 1.00, 1.03, None),
+    (10.90, 14.90, 'photo', 'ceam_1450_living.jpg', 0, .66, 1.00, 1.13, ('CEAM 1450', 'скрытая петля 3D')),
+    (14.90, 16.55, 'head', None, 14.90, .5, 1.00, 1.02, None),
     (16.55, 18.37, 'head', None, 16.55, .5, 1.13, 1.16, None),
-    (18.37, 20.30, 'head', None, 18.37, .5, 1.02, 1.05, None),
-    (20.30, 23.17, 'broll', CE, 4.70, .62, 1.00, 1.06, ('CEAM', 'петля в двери')),
-    (23.17, 25.90, 'head', None, 23.17, .5, 1.00, 1.04, None),
-    (25.90, 28.40, 'broll', TE, 0.40, .60, 1.00, 1.07, ('SIMONSWERK', 'TECTUS')),
-    (28.40, 31.00, 'head', None, 28.40, .5, 1.06, 1.10, None),
+    (18.37, 19.17, 'head', None, 18.37, .5, 1.02, 1.04, None),
+    (19.17, 23.17, 'photo', 'sw_tectus_wood.webp', 0, .62, 1.00, 1.13, ('SIMONSWERK', 'TECTUS TE 340 3D Energy')),
+    (23.17, 25.20, 'head', None, 23.17, .5, 1.00, 1.03, None),
+    (25.20, 29.20, 'photo', 'ceam_1430_desk.jpg', 0, .62, 1.00, 1.13, ('CEAM 1430', 'скрытая петля 3D')),
+    (29.20, 31.00, 'head', None, 29.20, .5, 1.06, 1.09, None),
     (31.00, 33.83, 'head', None, 31.00, .5, 1.13, 1.17, None),
-    (33.83, 34.90, 'photo', 'sw_tectus_wood.webp', 0, .62, 1.00, 1.06, ('SIMONSWERK', 'TECTUS TE 340 3D')),
-    (34.90, 36.00, 'photo', 'sw_tectus_black.webp', 0, .60, 1.04, 1.10, ('SIMONSWERK', 'TECTUS')),
-    (36.00, 37.10, 'photo', 'ceam_1450_living.jpg', 0, .66, 1.00, 1.06, ('CEAM', '1450')),
-    (37.10, 38.15, 'photo', 'ceam_1430_desk.jpg', 0, .62, 1.04, 1.10, ('CEAM', '1430')),
+    (33.83, 38.15, 'photo', 'sw_tectus_black.webp', 0, .60, 1.00, 1.14, ('SIMONSWERK', 'TECTUS TE 440 3D')),
     (38.15, VOICE_END, 'head', None, 38.15, .5, 1.00, 1.04, None),
 ]
-WHIP = [8.67, 10.90, 13.43, 20.30, 23.17, 25.90, 28.40, 33.83, 36.00, 38.15]
-PUNCH = [16.55, 18.37, 31.00, 34.90, 37.10]   # jump cuts: zoom punch + light flash
+WHIP = [8.67, 10.90, 14.90, 19.17, 23.17, 25.20, 29.20, 33.83, 38.15]
+PUNCH = [16.55, 18.37, 31.00]                  # same-take jump cuts: zoom punch + light flash
 
 def reader(seg):
     t0, t1, kind, f, ss, cx = seg[:6]
@@ -139,19 +136,19 @@ def bubble(text, header=False):
     return im
 
 def chip(brand, sub):
-    fb, fs = MB(34), MM(30)
+    fb, fs = MB(44), MM(38)
     d = ImageDraw.Draw(Image.new('RGBA', (10, 10)))
     wb, ws = d.textlength(brand, font=fb), d.textlength(sub, font=fs)
-    w = int(wb + ws + 34 * 2 + 30); h = 76
+    w = int(wb + ws + 40 * 2 + 36); h = 96
     im = Image.new('RGBA', (w + 60, h + 60), (0, 0, 0, 0))
     box = (30, 30, 30 + w, 30 + h)
-    im = Image.alpha_composite(im, shadow_layer(im.size, box, 38, 18, 90))
+    im = Image.alpha_composite(im, shadow_layer(im.size, box, 48, 18, 90))
     dr = ImageDraw.Draw(im)
-    dr.rounded_rectangle(box, 38, fill=(255, 255, 255, 242))
-    dr.text((30 + 34, 30 + h / 2), brand, font=fb, fill=(15, 15, 15), anchor='lm')
-    x = 30 + 34 + wb + 15
+    dr.rounded_rectangle(box, 48, fill=(255, 255, 255, 242))
+    dr.text((30 + 40, 30 + h / 2), brand, font=fb, fill=(15, 15, 15), anchor='lm')
+    x = 30 + 40 + wb + 18
     dr.ellipse((x - 5, 30 + h / 2 - 5, x + 5, 30 + h / 2 + 5), fill=GOLD)
-    dr.text((x + 15, 30 + h / 2), sub, font=fs, fill=(70, 70, 70), anchor='lm')
+    dr.text((x + 18, 30 + h / 2), sub, font=fs, fill=(70, 70, 70), anchor='lm')
     return im
 
 FIX = {'исправляются?': 'справляются?', 'пренекральной': 'неправильной', 'пусть': 'может',
@@ -442,7 +439,7 @@ enc.stdin.close(); enc.wait()
 EV = [('sfx_air.wav', c - 0.30, 0.16) for c in WHIP] + \
      [('sfx_pop.wav', 0.27, 0.22), ('sfx_pop.wav', 4.97, 0.22)] + \
      [('sfx_tick.wav', c, 0.10) for c in (17.40, 31.50, 33.30)] + \
-     [('sfx_air.wav', 34.90 - 0.30, 0.10), ('sfx_air.wav', 37.10 - 0.30, 0.10), ('sfx_ping.wav', TAP, 0.30), ('sfx_pop.wav', POP, 0.14)]
+     [('sfx_ping.wav', TAP, 0.30), ('sfx_pop.wav', POP, 0.14)]
 ins = ['-i', SRC, '-i', os.path.join(AUD, 'music_bed.wav')]
 for f, _, _ in EV: ins += ['-i', os.path.join(AUD, f)]
 fc = (f'[0:a]aresample=48000,highpass=f=70,acompressor=threshold=0.08:ratio=3:attack=8:release=200:makeup=1.6,'
