@@ -21,4 +21,4 @@ python3 source/promo/hinge_reel.py <исходник.mov> <transcript.json>
 ## Обложка
 - `cover.jpg` — 1080×1920, загружать как обложку рилса.
 - `cover_grid_3x4.jpg` — как плитка выглядит в сетке профиля (центр 3:4).
-- Сборка: `python3 source/promo/hinge_reel_cover.py <исходник.mov> 38.6`
+- Сборка: `python3 source/promo/hinge_reel_cover.py <исходник.mov> 38.72`

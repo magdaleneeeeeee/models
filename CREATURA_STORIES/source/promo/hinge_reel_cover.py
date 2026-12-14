@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'PROMO', '2026-12_HINGE_REEL')
-SRC = sys.argv[1]; T = sys.argv[2] if len(sys.argv) > 2 else '38.6'
+SRC = sys.argv[1]; T = sys.argv[2] if len(sys.argv) > 2 else '38.72'
 W, H = 1080, 1920
 F = lambda n, s: ImageFont.truetype(os.path.join(ROOT, 'fonts', n), s)
 MB = lambda s: F('brands/Montserrat-700.ttf', s)
